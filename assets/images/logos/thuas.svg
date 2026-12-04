@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <!-- The Hague University of Applied Sciences "H" mark, from thuas.com's
+       site icon. White underneath shows through the H cut out of the navy. -->
+  <rect x="12" y="20" width="150" height="140" fill="#ffffff"/>
+  <g transform="translate(0,180) scale(0.1,-0.1)" fill="#233444">
+    <path d="M1660 1794 c-14 -2 -383 -15 -820 -29 -437 -15 -805 -28 -817 -31 l-23 -4 0 -830 0 -830 22 -4 c13 -3 374 -16 803 -31 429 -14 824 -28 878 -32 l97 -6 0 902 0 901 -57 -1 c-32 -1 -69 -3 -83 -5z m-962 -531 l2 -233 200 0 200 0 2 233 3 232 135 0 135 0 0 -595 0 -595 -135 0 -135 0 -3 253 -2 252 -200 0 -200 0 -2 -252 -3 -253 -135 0 -135 0 -3 585 c-1 322 0 591 3 598 3 9 37 12 137 10 l133 -3 3 -232z"/>
+  </g>
+</svg>

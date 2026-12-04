@@ -2,3 +2,6 @@
 Thumbs.db
 *.log
 node_modules/
+
+# School reports (contain teammates' names) - never publish
+assets/pdf_content(hidden)/

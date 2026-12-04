@@ -10,10 +10,11 @@ A hand-coded portfolio site — plain HTML, CSS and JavaScript. No framework, no
 .
 ├── index.html                 ← homepage: hero, selected work, about, experience, contact
 ├── projects/
+│   ├── project-04.html        ← BIOS Cinema — team UX project (Interaction Design 1)
 │   ├── project-02.html        ← Running App — wearable UI design
 │   └── project-03.html        ← graphic design (in progress)
 ├── css/style.css              ← design tokens + all styling
-├── js/main.js                 ← theme toggle, mobile nav, scroll reveal, hero tilt, scroll progress
+├── js/main.js                 ← theme toggle, mobile nav, hero tilt, scroll progress
 └── assets/images/             ← project imagery, portrait, favicon
 ```
 
@@ -55,7 +56,7 @@ The palette and type scale live as CSS custom properties at the top of `css/styl
 
 Type is Satoshi, loaded from Fontshare, falling back to Inter and then system sans — if Fontshare is ever unreachable the site degrades cleanly rather than breaking.
 
-Dark and light mode follow the visitor's system setting, with a header toggle to override (remembered in `localStorage`). Motion — scroll reveal, hero photo tilt, page transitions, the scroll progress bar — all respect `prefers-reduced-motion`, and the tilt is skipped on touch devices where it has no meaning. Open Graph tags are in place on every page so shared links render properly on LinkedIn.
+Dark and light mode follow the visitor's system setting, with a header toggle to override (remembered in `localStorage`). Motion — hero photo tilt, page transitions, the scroll progress bar — all respect `prefers-reduced-motion`, and the tilt is skipped on touch devices where it has no meaning. Open Graph tags are in place on every page so shared links render properly on LinkedIn.
 
 ## Still to add
 

@@ -15,10 +15,22 @@
      --accent    #2563eb  — the one accent color: links, buttons, tags
 
    Type: Satoshi (display + body), falling back to Inter, then Helvetica —
-   the three faces from the styleguide, in that order.
+   the three faces from the styleguide, in that order. The one exception is
+   the homepage's hero heading, set in Alte Haas Grotesk Bold (--font-display).
    ========================================================================== */
 
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap');
+
+/* Alte Haas Grotesk Bold by Yann Le Coroller — freeware, kept with its
+   licence text in assets/Fonts as the licence asks. Only the bold is
+   shipped; it has Á but not č ď ľ ň ť, which would fall back to Satoshi. */
+@font-face {
+  font-family: 'Alte Haas Grotesk';
+  src: url('../assets/Fonts/AlteHaasGroteskBold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ---------------------------------- Tokens ------------------------------- */
 
@@ -32,12 +44,30 @@
   --line: #e4e4e4;
   --accent: #2563eb;
   --accent-ink: #ffffff;
+  --screen-bg: #171616;    /* watch screens: always dark, both themes */
+  --screen-ink: #ffffff;
 
   --text-primary: var(--ink);
   --text-secondary: var(--muted);
   --text-tertiary: var(--faint);
 
+  /* Type scale. Headings (.h1, hero) are fluid; everything else uses one
+     of these steps: 20 / 18 / 16 / 14 / 12 px. */
+  --fs-xl: 1.25rem;    /* 20px  contact values */
+  --fs-lg: 1.125rem;   /* 18px  body copy, card and timeline titles */
+  --fs-md: 1rem;       /* 16px  buttons, notes, hero tag */
+  --fs-sm: 0.875rem;   /* 14px  nav, details, dates, pills, footer */
+  --fs-xs: 0.75rem;    /* 12px  tags and small uppercase labels */
+
   --font-body: 'Satoshi', 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-display: 'Alte Haas Grotesk', var(--font-body);
+
+  /* Hero: how the heading and the drawing mix with what is under them, and
+     the drawing's colours (it is drawn for the light theme) */
+  --blend: darken;
+  --art-filter: none;
+  /* Dark shadow under the About wordmark, dropped well below it: a wide soft one plus a tighter contact one. */
+  --wizard-shadow: drop-shadow(0 26px 11px rgba(0, 0, 0, 0.85)) drop-shadow(0 8px 3px rgba(0, 0, 0, 0.7));
 
   --measure: 58ch;
   --radius-sm: 4px;
@@ -45,6 +75,8 @@
   --radius-full: 999px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: clamp(1.25rem, 4vw, 3rem);
+  /* Space between a section title and what follows it; the same in every section. */
+  --title-gap: clamp(1.75rem, 4vw, 2.75rem);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,6 +89,11 @@
     --line: #2a2a2a;
     --accent: #5b8def;
     --accent-ink: #0c1424;
+    --blend: lighten;
+    --art-filter: invert(1);
+    --wizard-shadow: drop-shadow(0 26px 12px rgba(0, 0, 0, 0.95)) drop-shadow(0 8px 3px rgba(0, 0, 0, 0.85));
+    --wizard-shade-0: 0.95;
+    --wizard-shade-1: 0.85;
   }
 }
 
@@ -69,6 +106,11 @@
   --line: #2a2a2a;
   --accent: #5b8def;
   --accent-ink: #0c1424;
+  --blend: lighten;
+  --art-filter: invert(1);
+  --wizard-shadow: drop-shadow(0 26px 12px rgba(0, 0, 0, 0.95)) drop-shadow(0 8px 3px rgba(0, 0, 0, 0.85));
+    --wizard-shade-0: 0.95;
+    --wizard-shade-1: 0.85;
 }
 
 /* ---------------------------------- Reset -------------------------------- */
@@ -105,6 +147,20 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--radius-sm);
 }
 
+/* Skip link — off-screen until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  font-size: var(--fs-sm);
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 4px;
+}
+.skip-link:focus { top: 1rem; }
+
 h1, h2, h3, h4 {
   font-family: var(--font-body);
   font-weight: 700;
@@ -123,22 +179,58 @@ p { margin: 0; }
   padding-inline: var(--gutter);
 }
 
+/* The wide canvas of the hero and the work grid: 1512px with the page gutter
+   each side, so large on a big monitor without running edge to edge. */
+/* 1512px, then 80% of the screen on very wide displays so the sides don't
+   turn into empty bands (e.g. ~2050px of content on a 2560px screen). */
+.container--wide { max-width: max(94.5rem, 80vw); }
+
+/* Big screens (wider than an iPad Pro in landscape): every section, the
+   header and the footer take the width of the "Portfolio" wordmark, so the
+   page reads as one column. --page-w is the wordmark's own width rule (see
+   .hero-top .hero-wordmark): 60% of the screen, never under 62rem. The
+   wordmark and the hero also keep their fit-in-one-screen height limits, so
+   on a short window they can end up a little narrower than the sections.
+   Tablets and phones keep the layout above. */
+@media (min-width: 1400px) {
+  :root { --page-w: max(62rem, 60vw); }
+
+  .container--wide,
+  .site-header .container,
+  .site-footer .container {
+    max-width: calc(var(--page-w) + 2 * var(--gutter));
+  }
+
+  /* "Hi, I'm Marián" grows from 69rem (and 90% of its height limit) to the wordmark's width. (.hero adds weight: the base .hero-stage rule comes later in this file.) */
+  .hero .hero-stage {
+    --stage-max: var(--page-w);
+    --stage-scale: 1;
+  }
+}
+
 .overflow-scroll { overflow-x: auto; }
 
 /* ------------------------------ Type scale ------------------------------- */
 /* h0 hero statement · h1 section heading · h2 card/subheading · h3 minor · caption label */
 
-.h0 { font-size: clamp(2.6rem, 7.5vw, 5.75rem); font-weight: 700; }
+.h0 { font-size: clamp(3rem, 8.5vw, 6.75rem); font-weight: 700; }
 .h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 700; }
+/* Homepage section titles: oversized, in the hero's face. */
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5.6vw, 4.75rem);
+  line-height: 1.05;   /* room for descenders (p, g) when a title wraps */
+  letter-spacing: -0.015em;
+}
 .h2 { font-size: clamp(1.35rem, 2.4vw, 1.75rem); font-weight: 700; }
 .h3 { font-size: 1.05rem; font-weight: 600; }
-.body-lg { font-size: 1.125rem; }
+.body-lg { font-size: var(--fs-lg); }
 .body-text { font-size: 1rem; }
 .small-text { font-size: 0.9rem; }
 
 .caption {
   display: inline-block;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -153,7 +245,7 @@ p { margin: 0; }
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.95rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   padding: 0.8rem 1.5rem;
   border-radius: var(--radius-full);
@@ -181,8 +273,16 @@ p { margin: 0; }
   color: var(--accent-ink);
 }
 
+/* Second action beside an accent button: the theme's surface (white in the
+   light theme) with the accent as outline and text */
+.btn--outline {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .tag {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   padding: 0.3rem 0.7rem;
   border: 1px solid var(--line);
@@ -220,9 +320,48 @@ p { margin: 0; }
 }
 
 .logo-mark {
-  font-weight: 700;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-primary);
+}
+
+/* The logo is "Asset 7porfolio_LOGO4.svg" inlined in each page's header, so
+   its letters can follow the text colour in both themes. */
+.logo {
+  display: block;
+  height: 2.75rem;   /* as tall as the header's buttons, so the header doesn't grow */
+  width: auto;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.logo__ink { fill: currentColor; }
+.logo__orbit { fill: #275acc; }
+
+.logo__atom {
+  mix-blend-mode: hard-light;
+  opacity: 0.68;
+}
+
+/* The whole logo turns once around its vertical axis (like a coin) when the
+   page loads, and once more on hover / keyboard focus (turning back when the
+   pointer leaves). Never loops. The link's own box stays still, so hover
+   doesn't flicker while the logo is edge-on. */
+@keyframes logo-spin {
+  from { transform: perspective(40rem) rotateY(0deg); }
+  to { transform: perspective(40rem) rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* No resting transform: a permanent 3D transform would keep the logo on
+     its own bitmap layer and soften it. */
+  .logo {
+    animation: logo-spin 1.1s cubic-bezier(0.45, 0, 0.2, 1) 0.3s 1 backwards;
+    transition: transform 0.9s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  .logo-mark:hover .logo,
+  .logo-mark:focus-visible .logo { transform: perspective(40rem) rotateY(360deg); }
 }
 
 .main-nav {
@@ -232,7 +371,7 @@ p { margin: 0; }
 }
 
 .main-nav a {
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--text-secondary);
   padding-block: 0.3rem;
@@ -287,52 +426,165 @@ p { margin: 0; }
 }
 
 /* --------------------------------- Hero ---------------------------------- */
+/* Built from the Figma frame "CLAUDE CHECK THIS": the outline artwork in the
+   middle, the heading in two halves that overlap it (top left and bottom
+   right), the buttons centred underneath. */
 
-.hero { padding-block: clamp(3rem, 9vw, 6rem) clamp(2.5rem, 6vw, 4rem); }
+/* Like the wordmark banner above it, the hero owns one full screen under the
+   sticky header, with its content centred in that height. */
+/* Sized by its content with the same top/bottom padding as every other
+   section. --hero-pad only feeds the stage's height-based size below. */
+.hero {
+  --hero-pad: clamp(2rem, 5vh, 4rem);
+  overflow-x: clip;   /* "Get in touch" flies in from the right; no sideways scrollbar meanwhile */
+}
 
+/* On the wide canvas (.container--wide), not the page's reading column */
 .hero .container {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: clamp(2rem, 6vw, 4rem);
+  display: flex;
+  flex-direction: column;
   align-items: center;
 }
+
+/* The stage: every position and size inside it is a fraction of its width
+   (cqi units), so the whole composition scales as one piece. In the frame it
+   is 1054px wide and 686px tall, from the top of the first text line to the
+   bottom of the last. It fills the canvas (at most ~1416px) unless the
+   screen's height is the tighter limit — whatever is left after the header,
+   the section's padding and ~5.5rem of buttons, times --stage-ratio
+   (width / height) — so the hero still fits one screen. --stage-scale then
+   takes it down to 90% of that, and --stage-max caps it at 69rem (1104px),
+   so it doesn't fill the whole screen. It paints the page
+   colour itself and is isolated, so the blend modes below always have that
+   colour underneath them. */
+.hero-stage {
+  --stage-ratio: 1.536;
+  --stage-scale: 0.9;
+  --stage-max: 69rem;
+  width: min(100%, var(--stage-max), max(20rem, (100vh - var(--header-h, 3rem) - 2 * var(--hero-pad) - 5.5rem) * var(--stage-ratio) * var(--stage-scale)));
+  width: min(100%, var(--stage-max), max(20rem, (100svh - var(--header-h, 3rem) - 2 * var(--hero-pad) - 5.5rem) * var(--stage-ratio) * var(--stage-scale)));
+  container-type: inline-size;
+  isolation: isolate;
+  background: var(--bg);
+  transition: background-color 0.3s var(--ease);
+}
+
+.hero-stage__inner { position: relative; height: 65.1cqi; }
+
+/* One drawing for both themes: black lines round a white fill. Darken (light
+   theme) drops the white into the page colour and leaves the lines; in the
+   dark theme the drawing is inverted and lighten does the same for its black
+   fill (--blend and --art-filter are set with the theme tokens). */
+.hero-art {
+  position: absolute;
+  /* A little larger than in the frame (72.68cqi there), grown around the same
+     centre point. */
+  left: 8.24cqi;
+  top: 3.47cqi;
+  width: 82cqi;
+  mix-blend-mode: var(--blend);
+}
+
+.hero-art img,
+.hero-art svg { width: 100%; height: auto; filter: var(--art-filter); }
+
+/* Draw-in: the <img> stays hidden while main.js swaps in the inline copy. */
+.eyes-draw .hero-art > img { visibility: hidden; }
+
+/* 64px on the 1054px stage: about 60px on a laptop, 86px when the stage is
+   at its widest. The first font-size is for browsers without container
+   units. */
+.hero-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4.2vw, 5.4rem);
+  font-size: 6.07cqi;
+  line-height: 1.57;
+  text-transform: uppercase;
+}
+
+/* The two halves of the heading. Each is blended with what is under it, as
+   in the frame: the drawing's lines show through the letters. */
+.hero-heading__part {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  mix-blend-mode: var(--blend);
+}
+
+.hero-heading__part--a { left: 0; top: 0; }
+.hero-heading__part--b { right: 0; top: 46.02cqi; text-align: right; }
 
 .hero-heading em {
   font-style: normal;
   color: var(--accent);
 }
 
-.hero-lede {
-  margin-top: 1.25rem;
-  color: var(--text-secondary);
-  max-width: 32rem;
-}
+/* Line-by-line heading — main.js (GSAP SplitText) wraps each rendered line
+   of a [data-split-lines] element in a .split-line and turns the lines in
+   from behind; the perspective gives that turn its depth. */
+[data-split-lines] { perspective: 500px; }
+.split-line { display: block; }
 
-.hero-status {
-  margin-top: 1rem;
+/* Phones: the same idea with bigger type. The drawing takes the full width,
+   the first half sits over its top, the second over its bottom, where
+   "GRADUATION INTERNSHIP" is left to break in two. */
+@media (max-width: 720px) {
+  .hero-stage { --stage-ratio: 0.889; }
+  .hero-stage__inner { height: 112.5cqi; }
+  .hero-art { left: 0; top: 18cqi; width: 100cqi; }
+  .hero-heading { font-size: 11.2cqi; line-height: 1.25; }
+  .hero-heading__part--b { top: 70.3cqi; width: 100%; white-space: normal; }
+}
+/* Centred under the stage */
+.hero-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--text-secondary);
-  font-size: 0.9rem;
+  gap: 0.75rem;
+  margin-top: 1.75rem;   /* headroom for the pin standing on "Get in touch" */
 }
 
-.hero-status .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2fbf6e;
+/* "Get in touch" — a plain .btn with a push pin stuck in its top. main.js flies
+   the pair in from the upper right once, on scroll. */
+.cta-shot {
+  position: relative;
+  display: inline-flex;
+  transition: transform 0.2s var(--ease);
 }
 
-.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
-
-.hero-photo {
-  aspect-ratio: 4 / 5;
-  will-change: transform;
-  transform-style: preserve-3d;
+/* The pin has hit the button: it sits in front of it, with the tip of its
+   needle (bottom-left corner of the image) at the middle of the top edge,
+   inside the padding above the label, and its head up to the right. It's
+   2.5rem tall and stands ~2.05rem above the button; .hero-actions'
+   margin-top keeps that clear of the heading above. */
+.cta-shot__pin {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(100% - 0.45rem);
+  width: 2.6rem;
+  pointer-events: none;
 }
 
-.hero-photo .media { width: 100%; height: 100%; }
+/* Origin = the needle tip, so the landing judder pivots where it's stuck. */
+.cta-shot__pin img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  transform-origin: 0.7% 99.2%;
+}
+
+/* Hover / keyboard focus: button and pin lift as one piece — the wrapper
+   moves, so the button's own lift is switched off. Only the button picks up
+   a shadow (from .btn:hover); the pin stays as it is. */
+.cta-shot:hover,
+.cta-shot:focus-within { transform: translateY(-3px); }
+
+.cta-shot .btn:hover { transform: none; }
+.cta-shot .btn:active { transform: scale(0.98); }
+.cta-shot .btn:focus-visible { box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--ink) 45%, transparent); }
 
 /* ----------------------------- Hero top banner ---------------------------- */
 /* Decorative wordmark banner above the main hero — Figma "Homepage 2" draft.
@@ -340,24 +592,43 @@ p { margin: 0; }
    kept as separate, exactly-positioned layers per the design rather than
    flattened, so nothing in it is redrawn or substituted. */
 
-.hero-top { padding-block: clamp(1.75rem, 5vw, 3rem) 0; }
-
-.hero-top-status {
+/* The banner fills exactly one screen under the sticky header, so the next
+   section starts below the fold. --header-h is measured in main.js; 3rem is
+   the fallback. The wordmark takes whatever room is left, capped by width
+   AND by height so it never pushes the tag line off-screen. */
+.hero-top {
+  --wordmark-ratio: 2.0749;          /* 1259.22 / 606.87, the Figma frame */
+  --hero-reserve: 9.25rem;       /* padding + weather widget + tag line + gaps */
+  /* The landing fills the first screen; the wordmark + tag sit centred in it. */
+  min-height: calc(100vh - var(--header-h, 3rem));
+  min-height: calc(100svh - var(--header-h, 3rem));
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  text-align: center;
+  padding-block: clamp(1rem, 3vh, 2rem);
 }
 
-.hero-top-status .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2fbf6e;
-  flex-shrink: 0;
+.hero-top .container {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-top .hero-wordmark {
+  /* ~60% of the screen width (never under the old 62rem), and at most 80%
+     of the height left over — big, with air around it. */
+  width: min(100%, max(62rem, 60vw), (100svh - var(--header-h, 3rem) - var(--hero-reserve)) * var(--wordmark-ratio) * 0.8);
+  max-width: none;
+  margin: auto 0 0;                  /* auto top + the tag's auto bottom = centred pair */
+}
+
+.hero-top .hero-top-tag { margin-bottom: auto; }
+
+/* Current weather in The Hague (weatherwidget.org's ticker embed), a full
+   width scrolling strip across the top of the banner. */
+.weather {
+  width: 100%;
+  font-size: 0.85rem;
+  text-align: center;
 }
 
 .hero-wordmark {
@@ -366,23 +637,26 @@ p { margin: 0; }
   max-width: 62rem;
   margin: 1.5rem auto 0;
   aspect-ratio: 1259.2208251953125 / 606.8740234375;
-  will-change: transform;
-  transform-style: preserve-3d;
 }
 
-.hero-wordmark img {
+.hero-wordmark img,
+.hero-wordmark svg {
   position: absolute;
   max-width: none;
   pointer-events: none;
   user-select: none;
 }
 
+/* Draw-on intro: the <img> layers stay hidden while main.js swaps them for
+   inline copies whose outlines trace themselves in. */
+.wm-draw .hero-wordmark > img { visibility: hidden; }
+
 .hero-top-tag {
   margin-top: 1.25rem;
   text-align: center;
   font-style: italic;
   font-weight: 300;
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
   text-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
 }
 
@@ -414,7 +688,7 @@ section + section { border-top: 1px solid var(--line); }
   justify-content: space-between;
   gap: 1.5rem;
   flex-wrap: wrap;
-  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+  margin-bottom: var(--title-gap);
 }
 
 .section-heading p {
@@ -424,115 +698,605 @@ section + section { border-top: 1px solid var(--line); }
 
 /* About */
 
+/* Same wide container as the work grid. From 1200px the columns match the work
+   grid's 1.7fr / 1fr split, so the wordmark and the copy line up with the
+   featured card and the side cards above. */
 .about-grid {
   display: grid;
-  grid-template-columns: 0.9fr 1.3fr;
-  gap: clamp(2rem, 6vw, 3.5rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
 
-.about-portrait { aspect-ratio: 1 / 1; }
+@media (min-width: 1200px) {
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+    gap: clamp(1.25rem, 3vw, 2rem);
+  }
+}
 
-.about-copy p { max-width: var(--measure); color: var(--text-secondary); }
+/* WIZaRD wordmark. The box is the shared morph canvas (874 x 436, see main.js).
+   The still image is state 1 placed exactly where the morph draws it, so the
+   swap to the animated SVG doesn't shift anything. */
+.about-wizard { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 874 / 436; }
+/* drop-shadow (not box-shadow) follows the letter outlines. The animated SVG
+   draws its own shadow per letter (main.js) so a raised letter leaves it on
+   the wall; these opacities match --wizard-shadow. */
+.about-wizard img { filter: var(--wizard-shadow); }
+.about-wizard .wz-shade--0 { opacity: var(--wizard-shade-0, 0.85); }
+.about-wizard .wz-shade--1 { opacity: var(--wizard-shade-1, 0.7); }
+.about-wizard img { position: absolute; left: 4.778%; top: 9.645%; width: 90.406%; height: 81.03%; }
+.about-wizard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* The copy sits at the top of the row instead of centring against the wordmark. */
+.about-copy { align-self: start; }
+.about-copy .section-title { margin-bottom: var(--title-gap); }
+/* Wordmark a little smaller than its column on the two-column layout. */
+@media (min-width: 901px) {
+  .about-wizard { width: 88%; }
+}
+.about-copy p { max-width: var(--measure); font-size: var(--fs-xl); color: var(--text-secondary); }
 .about-copy p + p { margin-top: 0.85rem; }
 
+/* "Currently looking…" line: small accent dot that pulses gently */
+.status-dot {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 0.1em;
+}
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .status-dot { animation: status-blink 2.4s ease-in-out infinite; }
+}
+
 .about-facts {
-  margin-top: 1.75rem;
+  margin-top: 2.75rem;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;   /* each tag stays as wide as its text */
   gap: 0.6rem;
 }
 
-/* Work grid — image + title + tags only, no paragraph copy */
+/* Tools pill: a small brand-colour logo before each name. On narrow screens
+   the pill may wrap, but a logo never leaves its name. */
+.tool-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.tag--tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.4em;
+  row-gap: 0.25em;
+  white-space: normal;
+}
+.tool { display: inline-flex; align-items: center; gap: 0.35em; white-space: nowrap; }
+/* Dot between tools, as in the languages pill. It belongs to the name before
+   it, so a wrapped line never starts with a dot. */
+.tool:not(:last-child)::after { content: "\00B7"; margin-left: 0.05em; }
+.tool__icon { width: 1.15em; height: 1.15em; flex: none; }
+
+/* The three pills under "Who Am I?" run a step larger than other tags. */
+.about-facts .tag { font-size: var(--fs-md); padding: 0.45rem 0.95rem; }
+
+/* Small phones (iPhone SE is 375px, the first SE 320px): the tools pill needs
+   ~337px at full size, so it wrapped inside its rounded border, and at 320px
+   the languages pill ran out of its border. Below 390px the pills scale with
+   the screen (never under 13px) so each one stays on a single line. Padding
+   is in em so it shrinks with the text. */
+@media (max-width: 389px) {
+  .about-facts .tag { font-size: max(13px, 4vw); padding: 0.45em 0.95em; }
+}
+
+/* Languages pill: a small flag before each language, dot kept between them.
+   Flags stay in colour (they're unreadable in one colour); the thin ring
+   keeps the white stripe visible on the light background. */
+.tag--langs { display: inline-flex; align-items: center; gap: 0.4em; }
+.lang { display: inline-flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.lang__flag {
+  width: 1.725em;
+  height: 1.15em;   /* same height as the tool logos */
+  flex: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* Work grid — image + title + tags only, no paragraph copy. One featured
+   card (.work-card--feature, 4:3) and the others at 16:9. Phones: one
+   column. From 641px: the featured card across the top, the other two side
+   by side under it. From 1200px: the featured card takes the left column
+   and the other two share its height on the right. */
 
 .work-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
   gap: clamp(1.25rem, 3vw, 2rem);
 }
 
 .work-card {
-  display: block;
-  opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+  display: flex;
+  flex-direction: column;
 }
-
-.work-card.is-visible { opacity: 1; transform: translateY(0); }
 
 .work-card .media {
-  aspect-ratio: 4 / 3;
-  transition: border-color 0.25s var(--ease), transform 0.3s var(--ease), box-shadow 0.3s var(--ease);
+  aspect-ratio: 16 / 9;
+  transition: border-color 0.25s var(--ease), box-shadow 0.3s var(--ease);
 }
 
+.work-card--feature .media { aspect-ratio: 4 / 3; }
+
+@media (min-width: 641px) {
+  .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-card--feature { grid-column: 1 / -1; }
+}
+
+/* Featured card on the left. It spans both rows and sets their height with
+   its 4:3 image, so its artwork is never cropped. The small cards stretch to
+   fill a row each: their image box takes whatever the title row leaves, and
+   the image is taken out of flow so its own height can't push the rows
+   taller than the featured card. */
+@media (min-width: 1200px) {
+  .work-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .work-card--feature { grid-column: auto; grid-row: span 2; }
+
+  .work-card:not(.work-card--feature) .media {
+    position: relative;
+    flex: 1;
+    aspect-ratio: auto;
+    min-height: 9rem;
+  }
+  .work-card:not(.work-card--feature) .media img { position: absolute; inset: 0; }
+}
+
+/* Hover / keyboard focus: a drop shadow under the image, which eases in a touch */
 .work-card .media img { transition: transform 0.5s var(--ease); }
 .work-card:hover .media img { transform: scale(1.045); }
-.work-card:hover .media {
+.work-card:hover .media,
+.work-card:focus-visible .media {
   border-color: var(--faint);
-  transform: translateY(-5px);
   box-shadow: 0 18px 34px -18px color-mix(in srgb, var(--ink) 40%, transparent);
 }
 
 .work-card-meta h3 { transition: color 0.2s var(--ease); }
 .work-card:hover .work-card-meta h3 { color: var(--accent); }
 
-/* Staggered entrance for the three cards, instead of firing all at once */
-.work-grid .work-card:nth-child(1) { transition-delay: 0s; }
-.work-grid .work-card:nth-child(2) { transition-delay: 0.09s; }
-.work-grid .work-card:nth-child(3) { transition-delay: 0.18s; }
-
+/* Title on the left, tags on the right. If the tags don't fit beside the
+   title, the whole set drops to its own line underneath, from the left. */
 .work-card-meta {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   margin-top: 0.9rem;
 }
 
-.work-card-meta h3 { font-size: 1.1rem; font-weight: 600; }
-.work-card-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.work-card-meta h3 { font-size: var(--fs-lg); font-weight: 600; }
+.work-card-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 
-/* Timeline */
+/* Education & experience: title on top, then school + work (one timeline) and
+   certificates & courses side by side. Phones stack everything in one column. */
 
-.timeline { border-top: 1px solid var(--line); }
-
-.timeline-item {
+.cv-grid {
   display: grid;
-  grid-template-columns: 8rem 1fr;
-  gap: 1.5rem;
-  padding-block: 1.4rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.timeline-date { color: var(--text-secondary); font-size: 0.9rem; padding-top: 0.15rem; }
-.timeline-body h3 { font-size: 1.05rem; font-weight: 600; }
-.timeline-body .org { color: var(--text-secondary); font-size: 0.92rem; display: block; margin-top: 0.15rem; }
-
-/* Contact */
-
-.contact-panel {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(2rem, 6vw, 3.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--title-gap) clamp(1.5rem, 4vw, 3.5rem);
   align-items: start;
 }
 
-.contact-links { display: grid; gap: 0.75rem; }
+@media (min-width: 720px) {
+  .cv-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .cv-grid__title { grid-column: 1 / -1; }
+}
 
-.contact-links a {
+.cv-col__title {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cv-date { display: block; color: var(--text-secondary); font-size: var(--fs-sm); }
+.cv-row h4, .cv-step h4 { font-size: var(--fs-lg); font-weight: 600; }
+.cv-row .org, .cv-step .org { color: var(--text-secondary); font-size: var(--fs-sm); display: block; margin-top: 0.2rem; }
+.cv-step .org a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+.cv-step .org a:hover { text-decoration-thickness: 2px; }
+
+/* School & work timeline: date on the left, a rail with one dot per step,
+   details on the right. The last step is what comes next: a dashed rail
+   leads to a hollow, gently pulsing dot. */
+.cv-timeline {
+  --rail-x: 10rem;           /* where the rail sits */
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+}
+.cv-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--rail-x) - 1.25rem) minmax(0, 1fr);
+  column-gap: 2.5rem;
+  padding-bottom: 2.25rem;
+}
+.cv-step:last-child { padding-bottom: 0; }
+/* rail down to the next dot */
+.cv-step::before {
+  content: "";
+  position: absolute;
+  left: var(--rail-x);
+  top: 0.55rem;
+  bottom: -0.55rem;
+  width: 1px;
+  background: var(--line);
+}
+.cv-step:last-child::before { display: none; }
+.cv-step:has(+ .cv-step--next)::before {
+  background: repeating-linear-gradient(to bottom, var(--faint) 0 4px, transparent 4px 9px);
+}
+/* dot */
+.cv-step::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--rail-x) - 4.5px);
+  top: 0.35rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.cv-step--next::after {
+  background: var(--bg);
+  border: 2px solid var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-step--next::after { animation: status-blink 2.4s ease-in-out infinite; }
+}
+.cv-step .cv-date { white-space: nowrap; }
+.cv-step--next .org a,
+.cv-row .org a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.cv-step--next .org a:hover,
+.cv-step--next .org a:focus-visible,
+.cv-row .org a:hover,
+.cv-row .org a:focus-visible { text-decoration: underline; }
+
+.cv-tags {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Skills bracket: a dashed line under the tags, turned up at both ends, with
+   a stem from its middle down to a small "Skills" label. Straight lines only. */
+.skills-group { padding-bottom: 1.9rem; }
+.skills-bracket {
+  --bracket: 1px dashed color-mix(in srgb, var(--muted) 50%, var(--faint));
+  --arm: 0.55rem;
+  position: relative;
+  height: var(--arm);
+  margin-top: 0.65rem;
+  border: var(--bracket);
+  border-top: 0;
+}
+.skills-bracket::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  height: var(--arm);
+  border-left: var(--bracket);
+}
+.skills-bracket__label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + var(--arm) + 0.3rem);
+  transform: translateX(-50%);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+.cv-note {
+  margin-top: 0.8rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  max-width: 52ch;
+}
+
+@media (max-width: 480px) {
+  /* Rail moves to the left edge; date sits above the details */
+  .cv-timeline { --rail-x: 4px; }
+  .cv-step { grid-template-columns: minmax(0, 1fr); row-gap: 0.3rem; padding-left: 1.6rem; }
+  .cv-step .cv-when { display: flex; gap: 0.6rem; align-items: baseline; }
+  .cv-step .cv-kind { margin-top: 0; }
+  .cv-step .tag { white-space: normal; }
+}
+
+/* Rows: date (and School / Work) on the left, title and details on the right. */
+.cv-list { list-style: none; margin: 0; padding: 0; }
+
+.cv-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.cv-when { padding-top: 0.15rem; }
+
+/* Certificate with the issuer's logo: logo left, details, year on the right.
+   Keeps all three columns on phones (the logo just gets smaller). */
+.cv-row--logo { grid-template-columns: 3rem minmax(0, 1fr) auto; column-gap: 1rem; align-items: start; }
+/* Year lines up with the title, "View diploma" with the last line of text */
+.cv-row--logo .cv-when {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+/* Logo on a white tile in both themes, like a badge */
+.cv-logo {
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+.cv-logo img { width: 1.75rem; height: 1.75rem; display: block; }
+.cv-cert { display: flex; flex-direction: column; align-items: flex-start; }
+.cv-cert__field { color: var(--text-secondary); font-size: var(--fs-sm); margin-top: 0.15rem; }
+.cv-cert__issuer { color: var(--text-secondary); font-size: var(--fs-sm); margin-top: 0.1rem; }
+.cv-cert__link { display: block; color: var(--accent); font-size: var(--fs-sm); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.cv-cert__link:hover,
+.cv-cert__link:focus-visible { text-decoration: underline; }
+.cv-kind {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 480px) {
+  .cv-row { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  .cv-row--logo { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.85rem; row-gap: 0.5rem; }
+  .cv-logo { width: 2.5rem; height: 2.5rem; border-radius: 0.55rem; }
+  .cv-logo img { width: 1.45rem; height: 1.45rem; }
+  /* Stacked: date and School / Work on one line */
+  .cv-when { display: flex; gap: 0.6rem; align-items: baseline; }
+  .cv-kind { margin-top: 0; }
+  /* Certificate: year and "View diploma" move under the text */
+  .cv-row--logo .cv-when { grid-column: 2; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 0.85rem; }
+  .cv-row--logo .cv-cert__link { margin-top: 0; }
+}
+
+/* Contact */
+
+/* Same grid as .cv-grid so the columns line up with Education & experience */
+.contact-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--title-gap) clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+@media (min-width: 720px) {
+  .contact-panel { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .contact-panel__title { grid-column: 1 / -1; }
+}
+
+/* Coat of arms beside the contact list (below it on phones). The box keeps the
+   images' shape, so nothing moves when they load or swap. */
+.contact-art { align-self: center; }
+.crest {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+  margin-inline: auto;
+  aspect-ratio: 1280 / 1070;
+}
+.crest img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.crest img + img { opacity: 0; }   /* main.js shows one at a time */
+/* Credit line under the crest, centred on it (same width rules as .crest):
+   one quiet grey line, nothing highlighted. */
+.crest-tag {
+  max-width: 22rem;
+  margin-inline: auto;
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  color: var(--text-secondary);
+}
+/* Side by side: the contact list starts right under the heading, like the
+   other sections. From 1000px the crest gets half the width so it can run larger. */
+/* The crest sits against the right edge of the container, in line with the
+   right edge of the project cards. */
+@media (min-width: 720px) {
+  .crest,
+  .crest-tag { max-width: 44rem; margin-inline: auto 0; }
+}
+@media (min-width: 1000px) {
+  .contact-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .crest,
+  .crest-tag { width: 88%; }
+  /* The crest starts level with the heading and runs down beside the list;
+     the heading keeps to the left column. */
+  .contact-panel__title { grid-column: 1; }
+  .contact-art { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+}
+
+.contact-links { display: grid; }   /* the label above draws the top line */
+/* Padding, not margin, between rows: no gaps for the pointer to fall into,
+   so moving down the list doesn't flicker the blur below on and off. */
+.contact-row + .contact-row { padding-top: 1rem; }
+.contact-note { color: var(--text-secondary); font-size: 0.8em; font-weight: 400; white-space: nowrap; }
+@media (max-width: 480px) {
+  .contact-note { display: block; }   /* own line on phones, no dot */
+  .contact-sep { display: none; }
+}
+/* Contact labels sit right on their value, no line in between */
+.contact-intro .cv-col__title { border-bottom: 0; padding-bottom: 0; }
+.contact-intro .contact-item,
+.contact-intro .contact-links a { padding-top: 0.4rem; }
+
+.contact-links a,
+.contact-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.9rem 0;
+  padding: 1rem 0;
   border-bottom: 1px solid var(--line);
-  font-size: 1.05rem;
+  font-size: var(--fs-xl);
   font-weight: 500;
   transition: color 0.2s var(--ease);
 }
 
-.contact-links a:hover { color: var(--accent); }
 .contact-links a .arrow { color: var(--text-tertiary); display: inline-block; transition: transform 0.2s var(--ease), color 0.2s var(--ease); }
-.contact-links a:hover .arrow { color: var(--accent); transform: translate(2px, -2px); }
+
+/* Focus on one row: pointing at an actionable row (or tabbing into it) brings
+   it forward — value in the accent, nudged right, a straight accent line
+   drawn in under it — while the other rows blur and fade back. The blur only
+   runs on devices that can hover, and for keyboard focus; transforms and
+   filters only, so nothing reflows. */
+.contact-row {
+  transform-origin: left center;
+  transition: filter 0.35s var(--ease), opacity 0.35s var(--ease), transform 0.4s var(--ease);
+}
+
+/* ...and zooms in a little, from its left edge so it stays in the column's line */
+.contact-row--action:is(:hover, :has(:focus-visible)) { transform: scale(1.06); }
+
+.contact-value {
+  display: inline-block;
+  min-width: 0;                 /* may shrink next to the copy button... */
+  overflow-wrap: anywhere;      /* ...and break as a last resort (very large text settings) */
+  transition: transform 0.35s var(--ease), color 0.2s var(--ease);
+}
+
+/* The email at 20px plus the copy button is ~292px, wider than a 320px
+   phone's column (280px). Below 390px the contact rows scale with the
+   screen; from ~360px up they are back at the full 20px. */
+@media (max-width: 389px) {
+  .contact-links a,
+  .contact-item { font-size: min(var(--fs-xl), 5.6vw); }
+}
+
+.contact-intro .cv-col__title { transition: color 0.2s var(--ease); }
+
+.contact-row--action .contact-item,
+.contact-row--action .contact-links a { position: relative; }
+
+.contact-row--action .contact-item::after,
+.contact-row--action .contact-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s var(--ease);
+}
+
+.contact-row--action:is(:hover, :has(:focus-visible)) .contact-value { color: var(--accent); transform: translateX(0.5rem); }
+.contact-row--action:is(:hover, :has(:focus-visible)) .cv-col__title { color: var(--text-primary); }
+.contact-row--action:is(:hover, :has(:focus-visible)) .contact-item::after,
+.contact-row--action:is(:hover, :has(:focus-visible)) .contact-links a::after { transform: scaleX(1); }
+.contact-row--action:is(:hover, :has(:focus-visible)) .arrow { color: var(--accent); }
+.contact-row--action:is(:hover, :has(:focus-visible)) .contact-links a .arrow { transform: translate(2px, -2px); }
+/* The CV arrow points down, so it drops instead */
+.contact-row--action:is(:hover, :has(:focus-visible)) .contact-links a .arrow--down { transform: translateY(3px); }
+
+.svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+@media (hover: hover) {
+  .contact-intro:has(.contact-row--action:hover) .contact-row:not(:hover) {
+    filter: blur(2.5px);
+    opacity: 0.35;
+  }
+}
+.contact-intro:has(.contact-row--action :focus-visible) .contact-row:not(:has(:focus-visible)) {
+  filter: blur(2.5px);
+  opacity: 0.35;
+}
+
+/* Copy button for email and phone: two squares, turning into a check with
+   "Copied" beside it (or "Press Ctrl+C" if the browser refused). 36px to
+   look at, 44px to hit; pulled into the row's padding so the row keeps its
+   height. */
+.contact-copy {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.25rem 0 -0.25rem 1rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tertiary);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.contact-copy::before { content: ""; position: absolute; inset: -0.25rem; }   /* 44px hit area */
+.contact-copy:focus-visible { border-radius: 50%; }
+
+.contact-row--action:hover .contact-copy { color: var(--text-primary); border-color: var(--faint); }
+.contact-copy:hover,
+.contact-row--action:hover .contact-copy:hover { color: var(--accent); border-color: var(--accent); }
+.contact-copy:active { transform: scale(0.92); }
+
+.contact-copy__icon {
+  grid-area: 1 / 1;
+  width: 1.05rem;
+  height: 1.05rem;
+  transition: opacity 0.2s var(--ease), transform 0.3s var(--ease);
+}
+.contact-copy__icon--check { opacity: 0; transform: scale(0.5); }
+
+.contact-copy.is-copied { color: var(--accent); border-color: var(--accent); }
+.contact-copy.is-copied .contact-copy__icon--copy { opacity: 0; transform: scale(0.5); }
+.contact-copy.is-copied .contact-copy__icon--check { opacity: 1; transform: none; }
+
+.contact-copy__note {
+  position: absolute;
+  right: calc(100% + 0.5rem);
+  top: 50%;
+  padding: 0.2rem 0.45rem;
+  background: var(--bg);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate(0.4rem, -50%);
+  pointer-events: none;
+  transition: opacity 0.2s var(--ease), transform 0.3s var(--ease);
+}
+.contact-copy.is-failed .contact-copy__note { color: var(--text-secondary); }
+.contact-copy:is(.is-copied, .is-failed) .contact-copy__note { opacity: 1; transform: translate(0, -50%); }
 
 /* Footer */
 
@@ -543,17 +1307,27 @@ section + section { border-top: 1px solid var(--line); }
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
 }
 
 .site-footer a:hover { color: var(--text-primary); }
+/* A link inside a sentence needs more than colour to read as one */
 
 /* ---------------------------- Project detail page ------------------------ */
 
 .case-hero { padding-block: clamp(2rem, 5vw, 3.5rem) 0; }
 .case-hero .back-link { color: var(--text-secondary); font-size: 0.9rem; }
 .case-hero .back-link:hover { color: var(--accent); }
+
+/* Grow small text links to a 24px+ tap area without shifting layout */
+.site-footer a,
+.back-link,
+.tap-target {
+  display: inline-block;
+  padding-block: 0.5rem;
+  margin-block: -0.5rem;
+}
 
 .case-hero h1 { margin-top: 1.25rem; }
 .case-hero .body-lg { color: var(--text-secondary); margin-top: 0.75rem; max-width: 40rem; }
@@ -570,6 +1344,28 @@ section + section { border-top: 1px solid var(--line); }
 
 .case-facts .fact dt { margin-bottom: 0.3rem; }
 .case-facts .fact dd { margin: 0; font-weight: 600; }
+
+/* Title with a muted descriptor after the project name */
+.case-title-sub { color: var(--text-secondary); }
+
+/* Project info as an even grid: each cell gets its own top rule,
+   so the row reads as columns on desktop and stacks cleanly on mobile. */
+.case-facts--grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.25rem clamp(1rem, 2.5vw, 2rem);
+  padding-top: 0;
+  border-top: none;
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+}
+.case-facts--grid .fact { padding-top: 0.9rem; border-top: 1px solid var(--line); }
+
+@media (max-width: 860px) {
+  .case-facts--grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .case-facts--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .case-cover { margin-top: clamp(2rem, 5vw, 3rem); }
 .case-cover .media { aspect-ratio: 16 / 9; }
@@ -637,6 +1433,501 @@ section + section { border-top: 1px solid var(--line); }
 .case-list strong {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+/* ----------------------- Case study: process cards ----------------------- */
+/* Native <details> — the summary carries a numbered title plus a one-line
+   teaser that works on its own; the body holds the evidence (images, test
+   rounds, before/after pairs). Numbering matches .case-list. */
+
+.process-cards {
+  counter-reset: case-step;
+  display: grid;
+  gap: 0.75rem;
+  margin-top: clamp(1.5rem, 3vw, 2rem);
+}
+
+.process-card {
+  counter-increment: case-step;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 0.2s var(--ease);
+}
+
+.process-card:hover,
+.process-card[open] { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
+
+/* An open card closes on any click (see main.js), so say so with the cursor.
+   scroll-margin keeps its top clear of the sticky header when scrolled back. */
+.process-card[open] { cursor: pointer; }
+.process-card { scroll-margin-top: 5rem; }
+
+.process-card summary {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: start;
+  padding: 1.1rem 1.25rem;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+
+.process-card summary::-webkit-details-marker { display: none; }
+
+.process-card summary::before {
+  content: counter(case-step, decimal-leading-zero);
+  padding-top: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.process-card summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.process-card__head { display: grid; gap: 0.2rem; max-width: var(--measure); }
+.process-card__title { font-weight: 600; color: var(--text-primary); }
+.process-card__teaser { color: var(--text-secondary); }
+
+/* Plus that turns into a cross when open */
+.process-card__toggle {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  transition: transform 0.3s var(--ease), border-color 0.2s var(--ease);
+}
+
+.process-card__toggle::before,
+.process-card__toggle::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 0.7rem;
+  height: 1.5px;
+  background: var(--text-primary);
+  transform: translate(-50%, -50%);
+}
+
+.process-card__toggle::after { transform: translate(-50%, -50%) rotate(90deg); }
+.process-card:hover .process-card__toggle { border-color: var(--ink); }
+.process-card[open] .process-card__toggle { transform: rotate(45deg); }
+
+.process-card__body {
+  padding: 0 1.25rem 1.5rem calc(1.25rem + 3rem);
+  color: var(--text-secondary);
+}
+
+.process-card__body > p { max-width: var(--measure); }
+.process-card__body > p + p { margin-top: 0.85rem; }
+
+.process-card__media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.process-card__media--wide { grid-template-columns: 1fr; }
+/* A wide board or diagram that takes the whole row inside a media grid */
+.process-card__media > .figure--full { grid-column: 1 / -1; }
+.process-card figure { margin: 0; }
+.process-card figcaption { margin-top: 0.5rem; color: var(--text-secondary); }
+.process-card .media { aspect-ratio: 4 / 3; }
+.process-card__media--wide .media { aspect-ratio: 16 / 9; }
+
+/* Two images of different shapes, shown whole at equal height: column
+   widths are the images' width/height ratios (3:4 sketch, ~1:1 redraw). */
+.process-card__media--pair { grid-template-columns: 0.75fr 1.04fr; align-items: start; }
+.process-card .media--natural { aspect-ratio: auto; }
+.media--natural img { display: block; height: auto; }
+
+/* Grey stand-in until the real image is exported */
+.media--placeholder {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-tertiary);
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+  border-style: dashed;
+  border-color: var(--faint);
+}
+
+.before-after { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+/* Iterations: one grid per test round, every screen the same size */
+.iter-round { margin-top: 1.75rem; }
+.iter-round__label { margin: 0 0 0.9rem; }
+.iter-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 1.25rem 1rem;
+}
+.iter { display: flex; flex-direction: column; gap: 0.3rem; }
+.process-card .iter .media { aspect-ratio: 396 / 662; margin-bottom: 0.45rem; }
+/* Watch screens of different heights in one slot size: pinned to the top on
+   the screens' own background, so tall ones trim at the bottom and short
+   ones (confirmation, header strip) run on into matching black. */
+.media--screen { background: var(--screen-bg); border-color: transparent; }
+.media--screen img { height: auto; object-fit: initial; }
+
+/* Before → after: the pair spans two grid columns and uses the grid's own
+   gap, so each screen is exactly one column wide, the same as its neighbours.
+   The arrow sits over the gap rather than taking space of its own. */
+.iter--compare { grid-column: span 2; }
+/* Phones: hold two columns so singles and pairs stay the same screen size */
+@media (max-width: 560px) {
+  .iter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
+  .iter-grid .compare { gap: 0.75rem; }
+}
+.compare {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 0.45rem;
+}
+.process-card .compare .media { margin-bottom: 0; }
+.compare__arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 4px var(--surface);
+}
+.compare__arrow svg { width: 1rem; height: 1rem; }
+
+/* A screen taller than its slot, scrolled inside the slot. The fade and the
+   hint sit on the wrapper so they stay put while the screen moves; both go
+   once the reader has scrolled (class set in main.js). */
+.screen-scroll { position: relative; margin-bottom: 0.45rem; }
+.process-card .screen-scroll .media { margin-bottom: 0; }
+.process-card .media--scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--screen-ink) 25%, var(--screen-bg)) transparent;
+}
+.screen-scroll::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3.5rem;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: linear-gradient(transparent, var(--screen-bg));
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+}
+.screen-scroll__hint {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--screen-ink) 14%, transparent);
+  color: var(--screen-ink);
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s var(--ease);
+}
+.screen-scroll.is-scrolled::after,
+.screen-scroll.is-scrolled .screen-scroll__hint { opacity: 0; }
+
+.iter__num { font-size: 0.75rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.iter__title { margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.iter p { margin: 0; }
+
+/* Two test rounds side by side, stacking on narrow screens */
+.test-rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+/* Flex column so each round's photo sinks to the bottom and the two
+   photos line up, however long each round's text runs. */
+.test-round { display: flex; flex-direction: column; gap: 0.6rem; }
+.test-round .h3 { margin-top: 0.4rem; color: var(--text-primary); }
+.test-round figure { margin-top: auto; padding-top: 0.6rem; }
+
+/* Tester feedback as short quotes, each on an accent rule */
+.quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.quotes li {
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--accent);
+  color: var(--text-primary);
+}
+
+/* Smooth open/close where the browser can animate to height:auto;
+   elsewhere the card simply snaps open. */
+@media (prefers-reduced-motion: no-preference) {
+  .process-cards { interpolate-size: allow-keywords; }
+
+  .process-card::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size 0.4s var(--ease), content-visibility 0.4s allow-discrete;
+  }
+
+  .process-card[open]::details-content { block-size: auto; }
+}
+
+@media (max-width: 560px) {
+  .process-card summary { grid-template-columns: 2.25rem 1fr auto; padding: 1rem; }
+  .process-card__body { padding: 0 1rem 1.25rem; }
+  .process-card__media--pair { grid-template-columns: 1fr; }
+}
+
+/* ----------------------- Case study: web-flow screens -------------------- */
+/* Desktop screens of a flow, each in the same slot pinned to its top, so
+   taller screens trim at the bottom. Every screen is a zoom link, so the
+   full screen is one click away. Screens are light in both themes, so the
+   slot stays white behind them. */
+.flow-grid {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 1.25rem 1rem;
+}
+.flow-shot { display: flex; flex-direction: column; gap: 0.3rem; }
+.flow-shot p { margin: 0; }
+.process-card .flow-shot .media { aspect-ratio: 1000 / 1194; margin-bottom: 0.45rem; background: #fff; }
+.flow-shot .media img { object-position: top; }
+/* The link fills the slot, so the zoom badge stays in the visible corner
+   even when the screen behind it is taller than the slot */
+.flow-shot .zoom-link { height: 100%; }
+
+/* Landscape desktop wireframes (BIOS, 1440 × 900): same flow layout, wider
+   slots. Usable outside a process card, so it sets its own slot shape. */
+.flow-grid--web { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1.75rem clamp(1rem, 3vw, 2rem); margin-top: clamp(1.5rem, 3vw, 2rem); }
+/* Four images in a process card: two columns, so none is left alone on a row */
+.process-card__media--2up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Slots in the wireframes' own 16:10 shape, so a 1440 × 900 page shows whole
+   and taller pages crop from the bottom (see .media--top) */
+.process-card__media--2up .media:not(.media--natural) { aspect-ratio: 16 / 10; }
+@media (max-width: 560px) { .process-card__media--2up { grid-template-columns: 1fr; } }
+.flow-grid--web .flow-shot .media { aspect-ratio: 1440 / 900; margin-bottom: 0.45rem; background: #fff; }
+
+/* Tall page screens cropped into a fixed slot: keep the top (the header
+   and the first section) in view rather than the middle */
+.media--top img { object-position: top; }
+.media--top .zoom-link { height: 100%; }
+
+@media (max-width: 560px) {
+  .flow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
+  /* Landscape desktop wireframes are unreadable at half a phone's width */
+  .flow-grid.flow-grid--web { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+
+/* ---------------------- Case study: final-screen showcase ----------------- */
+/* One watch per row with its description beside it, sides alternating. Kept
+   to the left of the page like the prose above it. The scroll-linked tilt and
+   screen pan are applied in main.js; these rules are the flat layout they
+   settle to. */
+.showcase {
+  list-style: none;
+  margin: clamp(2.5rem, 6vw, 4rem) 0 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(3rem, 9vw, 6rem);
+  max-width: 44rem;
+}
+.showcase__row {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.5rem, 6vw, 4rem);
+}
+.showcase__row:nth-child(even) { flex-direction: row-reverse; }
+.showcase__screen { flex: none; }
+.showcase__text { flex: 1; min-width: 0; }
+.showcase__title { font-size: 1.25rem; }
+.showcase__text p { margin-top: 0.5rem; color: var(--text-secondary); }
+
+/* The watch: a photo mock-up (mockup-watch.png, 540×860) whose screen is a
+   transparent opening, laid over the screen image. The case is the dark
+   backing behind that opening; the face inside it is the 45mm watch's 198×242
+   display, which is 396×484 at 72,191 in the mock-up's pixels. The backing
+   runs 6px further under the bezel on every side, so no page colour can show
+   at the edge. All of it is placed in percentages of the mock-up, so the
+   watch scales as one from --watch-w. */
+.watch {
+  --watch-w: clamp(14rem, 34vw, 20rem);
+  position: relative;
+  width: var(--watch-w);
+  aspect-ratio: 540 / 860;
+  /* The mock-up has 33px of empty margin left of the case; pull it back so
+     the case itself lines up with the text edge above and below. */
+  margin-left: calc(var(--watch-w) * -0.06);
+}
+.watch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/images/mockup-watch.png") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.watch__case {
+  position: absolute;
+  left: 12.22%;    /* 66 / 540 */
+  top: 21.51%;     /* 185 / 860 */
+  width: 75.56%;   /* 408 / 540 */
+  padding: 1.11%;  /* 6 / 540 */
+  border-radius: 20% / 16.5%;
+  background: var(--screen-bg);
+}
+/* A screen shorter than the face is scaled the last few pixels to fill it */
+.watch__display {
+  aspect-ratio: 198 / 242;
+  overflow: hidden;
+  border-radius: 18% / 14.7%;
+}
+.watch__display img { width: 100%; height: auto; min-height: 100%; object-fit: cover; object-position: top; }
+/* A screen taller than the face scrolls inside it — by hand here, or with the
+   page once main.js takes over (.is-driven). */
+.watch__display--scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--screen-ink) 25%, var(--screen-bg)) transparent;
+}
+.watch__display--scroll.is-driven { overflow: hidden; }
+
+/* Phones: watch above its text, both on the left edge */
+@media (max-width: 720px) {
+  .showcase__row,
+  .showcase__row:nth-child(even) { flex-direction: column; align-items: flex-start; gap: 1.25rem; }
+  .watch { --watch-w: 17rem; }
+}
+
+/* ------------------------------- Image zoom ------------------------------ */
+/* An image wrapped in <a class="zoom-link" data-zoom> opens in a full-screen
+   viewer (built in main.js): it first fits the screen, then a click, tap or
+   the zoom button takes it to full size, panned by scroll or drag. */
+
+.zoom-link { position: relative; display: block; cursor: zoom-in; }
+/* .media clips its overflow, so the focus ring sits inside the image edge */
+.zoom-link:focus-visible { outline-offset: -3px; border-radius: var(--radius-md); }
+
+/* Corner badge, so the image reads as zoomable on touch screens too */
+.zoom-link__hint {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  color: var(--text-primary);
+  transition: border-color 0.2s var(--ease);
+}
+.zoom-link__hint svg { width: 1rem; height: 1rem; }
+.zoom-link:hover .zoom-link__hint,
+.zoom-link:focus-visible .zoom-link__hint { border-color: var(--ink); }
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+}
+.lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.lightbox::backdrop { background: var(--bg); }
+/* The page behind must not scroll while the viewer is open */
+html:has(.lightbox[open]) { overflow: hidden; }
+
+.lightbox__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.lightbox__caption { flex: 1; min-width: 0; color: var(--text-secondary); }
+
+/* 44px, the minimum comfortable tap target */
+.lightbox__btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease);
+}
+.lightbox__btn:hover { border-color: var(--ink); }
+.lightbox__btn:focus-visible { border-radius: var(--radius-full); }
+.lightbox__btn svg { width: 1.15rem; height: 1.15rem; }
+/* The plus loses its upright to become a minus once zoomed in */
+.lightbox.is-zoomed .lightbox__plus { display: none; }
+
+/* Flex with an auto-margin image rather than centred alignment: a zoomed
+   image wider than the stage then overflows to the right and bottom only,
+   so every part of it can be scrolled to. */
+.lightbox__stage {
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+.lightbox__img {
+  flex: none;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-sm);
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.lightbox.is-zoomed .lightbox__stage { padding: 0; }
+.lightbox.is-zoomed .lightbox__img { max-width: none; max-height: none; border-radius: 0; cursor: zoom-out; }
+.lightbox.is-dragging .lightbox__img { cursor: grabbing; }
+
+.lightbox__error { display: none; margin: auto; color: var(--text-secondary); }
+.lightbox.has-error .lightbox__error { display: block; }
+.lightbox.has-error .lightbox__img { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox[open] { animation: lightbox-in 0.22s var(--ease); }
+  @keyframes lightbox-in { from { opacity: 0; } }
 }
 
 /* ---------------------- Embedded Figma prototype ------------------------- */
@@ -732,7 +2023,10 @@ section + section { border-top: 1px solid var(--line); }
   gap: clamp(1.5rem, 4vw, 2.5rem);
 }
 
+.case-grid--2 { grid-template-columns: repeat(2, 1fr); }
+
 .case-grid .caption { margin-bottom: 0.65rem; }
+.case-grid .h2 { margin-bottom: 0.9rem; }
 .case-grid p { color: var(--text-secondary); }
 
 .case-cta {
@@ -740,17 +2034,13 @@ section + section { border-top: 1px solid var(--line); }
   padding-block: clamp(3rem, 8vw, 5rem);
 }
 
-.case-cta .btn { margin-top: 1.5rem; }
-
-/* -------------------------------- Reveal --------------------------------- */
-
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
+.case-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
 }
-
-[data-reveal].is-visible { opacity: 1; transform: translateY(0); }
 
 /* ---------------------------- Scroll progress bar ------------------------- */
 /* Thin accent bar under the sticky header showing how far down the page you are.
@@ -798,16 +2088,334 @@ section + section { border-top: 1px solid var(--line); }
 /* -------------------------------- Responsive ------------------------------ */
 
 @media (max-width: 900px) {
-  .hero .container { grid-template-columns: 1fr; }
-  .hero-photo { order: -1; max-width: 16rem; margin-inline: auto; }
   .about-grid { grid-template-columns: 1fr; }
-  .about-portrait { max-width: 16rem; margin-inline: auto; }
-  .work-grid { grid-template-columns: 1fr; }
-  .contact-panel { grid-template-columns: 1fr; }
+  .about-wizard { max-width: 48rem; }
   .case-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 720px) {
   .main-nav { display: none; }
   .nav-toggle { display: inline-flex; }
+  .hero-actions { margin-top: 2.5rem; }   /* the phone heading's tighter leading leaves the pin less room */
+}
+
+
+/* ------------------------- Graphic design gallery ------------------------- */
+/* projects/project-03.html. Three categories (Logos, Lettering, Illustrations
+   & Posters) one after another; links in each carousel's top row jump between
+   them, the current one marked. Each category: a big title, the
+   opening piece shown large, then a pinned sideways carousel of the rest with
+   the title and one line under the piece in the middle; scrolling on after
+   its last piece leads into the next category.
+   With JS (js/showcase.js adds .design-gallery--live) the
+   carousel keeps --f (0–1: how close a piece is to the middle) on each piece:
+   the middle one is full size and sharp, the others smaller, faded and
+   blurred (phones: no blur). Without JS each carousel is a plain swipeable
+   strip with every caption shown.
+   No backgrounds behind any piece. A logo whose black parts would vanish on
+   the dark theme has a second copy with black and white swapped (.on-dark);
+   the page shows the copy that suits the theme. */
+
+
+.design-gallery {
+  --feature-h: clamp(16rem, 56vh, 40rem);
+  --feature-h: clamp(16rem, 56svh, 40rem);
+  --slot: clamp(18rem, 56vw, 64rem);           /* width of one carousel piece */
+  --reel-h: clamp(14rem, 56vh, 42rem);         /* height of the middle piece */
+  --reel-h: clamp(14rem, 56svh, 42rem);
+  --side: 0.5;                                 /* size of the side pieces */
+  --dim: 0.3;                                  /* their opacity */
+  --edge: 8%;                                  /* width of the fade at the screen edges */
+  --step: max(15rem, 42vh);                    /* page scroll that moves the carousel one piece */
+  --step: max(15rem, 42svh);
+  padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  overflow-x: clip;              /* the edge-to-edge carousel must not add a sideways scroll */
+}
+
+.design-eyebrow { margin: 0 0 0.5rem; }
+
+/* One category */
+.cat { padding-top: clamp(1rem, 3vw, 2rem); scroll-margin-top: var(--header-h, 3rem); }
+.cat + .cat { margin-top: clamp(3rem, 8vw, 6rem); padding-top: clamp(2.5rem, 6vw, 4rem); border-top: 1px solid var(--line); }
+
+.cat__head {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.6rem, 1.5vw, 1rem);
+  margin-bottom: var(--title-gap);
+}
+.cat__num {
+  padding-top: 0.45em;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+.cat__head .section-title:focus { outline: none; }
+
+/* Opening piece */
+.cat__feature { margin: 0; display: grid; justify-items: center; gap: 1.25rem; }
+.cat__feature-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--feature-h);
+  cursor: zoom-in;
+  border-radius: var(--radius-md);
+}
+.cat__feature-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+
+.cat__feature-link img,
+.reel__link img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}
+
+/* Opening piece that draws itself (data-draw; showcase.js). The still stays
+   in place for its size, the lightbox and screen readers, but is see-through
+   while the drawing sits exactly on top of it. html.draw-on is set in the
+   page head when motion is allowed, and removed if the drawing fails. */
+.cat__feature-link { position: relative; }
+.draw-on [data-draw] > img { opacity: 0; }
+.draw-layer { position: absolute; pointer-events: none; color: var(--text-primary); }
+.draw-layer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Title + one line under a piece */
+.piece-cap { display: grid; gap: 0.25rem; text-align: center; }
+.piece-cap__title { font-size: var(--fs-xl); font-weight: 700; line-height: 1.25; }
+.piece-cap__desc { font-size: var(--fs-md); color: var(--text-secondary); }
+
+/* Carousel */
+.reel-wrap { margin-top: clamp(3rem, 7vw, 5rem); }
+
+/* Pinned carousel (showcase.js adds .reel-wrap--pin). The wrap is one screen
+   tall plus one --step of page scroll per extra piece; the stage inside
+   sticks to the screen, centred, while the page scroll moves the row. Each
+   .reel-snap marks where a piece sits in the middle (showcase.js measures
+   the step from them and settles on the nearest piece when scrolling stops). */
+.reel-wrap--pin {
+  position: relative;
+  height: calc(100vh - var(--header-h, 3rem) + (var(--n, 1) - 1) * var(--step));
+  height: calc(100svh - var(--header-h, 3rem) + (var(--n, 1) - 1) * var(--step));
+}
+.reel-wrap--pin .reel-stage {
+  position: sticky;
+  top: var(--header-h, 3rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(100vh - var(--header-h, 3rem));
+  height: calc(100svh - var(--header-h, 3rem));
+}
+.reel-wrap--pin .reel { overflow: hidden; scroll-snap-type: none; touch-action: pan-y; }
+.reel-wrap--pin .reel__track { will-change: transform; }
+.reel-snap {
+  position: absolute;
+  left: 0;
+  top: calc(var(--i) * var(--step));
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* The carousel grows to full size as it comes up the screen */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .design-gallery--live .reel {
+      animation: reel-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes reel-in {
+  from { transform: scale(0.82); opacity: 0.35; }
+}
+/* Carousel top row: category links on the left, arrows and counter on the
+   right (they drop to a line of their own when there is no room). */
+.reel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1rem;
+  margin-bottom: clamp(1rem, 3vw, 2rem);
+  border-top: 1px solid var(--line);
+}
+.reel-controls { margin-left: auto; }
+
+/* Category links: plain text like the header nav, dots between, the
+   current one in the accent blue, the others grey and underlined on hover.
+   Each one goes to its category's opening piece. */
+.reel-cats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  max-width: 100%;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.reel-cats a {
+  padding-block: 0.3rem;
+  color: var(--text-secondary);
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 0.35em;
+  transition: color 0.2s var(--ease), text-decoration-color 0.2s var(--ease);
+}
+.reel-cats a + a::before {
+  content: "·";
+  display: inline-block;      /* keeps the dot out of the underline */
+  margin-inline: 0.7rem;
+  color: var(--text-tertiary);
+}
+.reel-cats a:hover { color: var(--text-primary); text-decoration-color: currentColor; }
+.reel-cats a[aria-current="true"] { color: var(--accent); font-weight: 600; }
+.reel-cats a[aria-current="true"]:hover { text-decoration-color: transparent; }
+.reel-cats a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+/* Where those links land: the opening piece, just under the header */
+.cat__feature,
+.placeholder--feature { scroll-margin-top: calc(var(--header-h, 3rem) + 1rem); }
+.cat__feature:focus,
+.placeholder--feature:focus { outline: none; }
+
+@media (max-width: 760px) {
+  .reel-cats a + a::before { margin-inline: 0.5rem; }
+}
+
+.reel-controls { display: flex; align-items: center; gap: 0.75rem; }
+.reel-controls[hidden] { display: none; }
+.reel-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+.reel-btn svg { width: 1.15rem; height: 1.15rem; }
+.reel-btn:hover:not(:disabled) { border-color: var(--ink); }
+.reel-btn:disabled { opacity: 0.3; cursor: default; }
+.reel-count {
+  min-width: 5.5ch;
+  text-align: center;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.reel {
+  position: relative;            /* offsetLeft of the pieces is measured from here */
+  margin-inline: calc(50% - 50vw);   /* edge to edge, out of the page column */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  border-radius: var(--radius-md);
+}
+.reel:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.reel__track {
+  --gap: clamp(1rem, 3vw, 2.5rem);
+  display: flex;
+  gap: var(--gap);
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+}
+/* Spacers that let the first and last piece reach the middle (padding at the
+   end of a scrolling row is not always counted) */
+.reel__track::before,
+.reel__track::after {
+  content: "";
+  flex: 0 0 calc((100% - var(--slot)) / 2 - var(--gap));
+}
+.reel__item { flex: 0 0 var(--slot); scroll-snap-align: center; }
+.reel__fig { margin: 0; display: grid; gap: 1.25rem; }
+.reel__link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--reel-h);
+  border-radius: var(--radius-md);
+}
+.reel .piece-cap { min-height: 3.6rem; }
+
+/* Live carousel */
+.design-gallery--live .reel {
+  scrollbar-width: none;
+  /* soft fade at the two ends */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent);
+}
+.design-gallery--live .reel::-webkit-scrollbar { display: none; }
+.design-gallery--live .reel__link {
+  transform: scale(calc(var(--side) + (1 - var(--side)) * var(--f, 1)));
+  transform-origin: var(--o, 50%) 50%;          /* side pieces shrink toward the middle */
+  opacity: calc(var(--dim) + (1 - var(--dim)) * var(--f, 1));
+  filter: blur(calc((1 - var(--f, 1)) * 8px));
+  will-change: transform, opacity, filter;
+}
+.design-gallery--live .reel__item:not(.is-active) .reel__link { cursor: pointer; }
+/* only the middle piece's title and line show */
+.design-gallery--live .reel .piece-cap { opacity: calc((var(--f, 1) - 0.7) * 3.4); }
+
+/* End of the page: only the two buttons */
+.design-end { border-top: 1px solid var(--line); }
+.design-end .case-cta__actions { margin-top: 0; }
+
+/* Placeholders for categories still to be filled */
+.placeholder {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  border: 1px dashed var(--faint);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+.placeholder--feature { height: var(--feature-h); }
+.placeholder-row {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, var(--slot)) 1fr;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: center;
+}
+.placeholder--middle { height: var(--reel-h); }
+.placeholder--side { height: calc(var(--reel-h) * 0.62); opacity: 0.6; }
+
+/* Light and dark copies of a logo: show the one that suits the theme */
+.on-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .on-light { display: none; }
+  :root:not([data-theme="light"]) .on-dark { display: block; }
+}
+:root[data-theme="dark"] .on-light { display: none; }
+:root[data-theme="dark"] .on-dark { display: block; }
+
+@media (max-width: 760px) {
+  .design-gallery {
+    --slot: 64vw;
+    --side: 0.8;                               /* bigger, so they peek in at the edges */
+    --dim: 0.6;
+    --edge: 2%;
+    --reel-h: clamp(12rem, 46vh, 26rem);
+    --reel-h: clamp(12rem, 46svh, 26rem);
+    --feature-h: clamp(14rem, 50vh, 28rem);
+    --feature-h: clamp(14rem, 50svh, 28rem);
+  }
+  .design-gallery--live .reel__link { filter: none; }
+  .placeholder-row { grid-template-columns: 1fr minmax(0, var(--slot)) 1fr; }
 }
