@@ -2122,7 +2122,7 @@ html:has(.lightbox[open]) { overflow: hidden; }
   --feature-h: clamp(16rem, 56svh, 40rem);
   --slot: clamp(18rem, 56vw, 64rem);           /* width of one carousel piece */
   --reel-h: clamp(14rem, 56vh, 42rem);         /* height of the middle piece */
-  --reel-h: clamp(14rem, 56svh, 42rem);
+  --reel-h: clamp(14rem, min(56svh, 100svh - 24rem), 42rem);   /* short screens: room for the "Next" button */
   --side: 0.5;                                 /* size of the side pieces */
   --dim: 0.3;                                  /* their opacity */
   --edge: 8%;                                  /* width of the fade at the screen edges */
@@ -2369,6 +2369,16 @@ html:has(.lightbox[open]) { overflow: hidden; }
 .design-gallery--live .reel__item:not(.is-active) .reel__link { cursor: pointer; }
 /* only the middle piece's title and line show */
 .design-gallery--live .reel .piece-cap { opacity: calc((var(--f, 1) - 0.7) * 3.4); }
+
+/* Under a carousel: jump on to the next category (inside the pinned stage,
+   so it stays in reach while browsing the pieces) */
+.reel-next {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(1rem, 3vh, 2rem);
+}
+.reel-next .btn { font-size: var(--fs-sm); padding: 0.7rem 1.3rem; }
+.reel-next .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* End of the page: only the two buttons */
 .design-end { border-top: 1px solid var(--line); }

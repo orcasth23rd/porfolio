@@ -57,13 +57,16 @@
   var animate = function () { return hasGsap && !reduceMotion.matches; };
   var glide = null;
   var glideTo = function (y, done) {
+    // A new target mid-glide carries on at speed (ease-out only), instead of
+    // stopping and starting again.
+    var moving = !!glide;
     if (glide) { glide.kill(); glide = null; }
     if (!animate()) { window.scrollTo({ top: y, behavior: "instant" }); if (done) done(); return; }
     var o = { y: window.scrollY };
     glide = gsap.to(o, {
       y: y,
-      duration: 0.85,
-      ease: "power3.inOut",
+      duration: moving ? 1.1 : 1.35,
+      ease: moving ? "power2.out" : "power2.inOut",
       onUpdate: function () { window.scrollTo({ top: o.y, behavior: "instant" }); },
       onComplete: function () { glide = null; if (done) done(); }
     });
@@ -301,8 +304,8 @@
       var imgs = items[i].querySelectorAll(".reel__link img");
       gsap.killTweensOf(imgs);
       gsap.fromTo(imgs,
-        { y: 70, rotation: 5 * dir, scale: 0.88 },
-        { y: 0, rotation: 0, scale: 1, duration: 0.95, delay: 0.1, ease: "back.out(1.7)", clearProps: "transform" });
+        { y: 40, rotation: 3 * dir, scale: 0.93 },
+        { y: 0, rotation: 0, scale: 1, duration: 1.25, delay: 0.15, ease: "back.out(1.2)", clearProps: "transform" });
     };
 
     var goTo = function (i) {
@@ -469,11 +472,11 @@
 
   reels.forEach(function (r) { r.reel.refresh(); });
 
-  /* Category links jump straight to the category's opening piece (no smooth
+  /* Category links (and the "Next: …" button under a carousel) jump straight to the category's opening piece (no smooth
      scroll through the long pinned carousels in between); the category fades
      in so the jump does not feel like a cut. */
   showcase.addEventListener("click", function (e) {
-    var link = e.target.closest(".reel-cats a");
+    var link = e.target.closest(".reel-cats a, .reel-next a");
     if (!link || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     var id = link.getAttribute("href").slice(1);
     var target = document.getElementById(id);
