@@ -219,7 +219,45 @@
           <h2 class="section-title" id="lettering-title" tabindex="-1">Lettering</h2>
         </header>
 
-        <div class="placeholder placeholder--feature" id="lettering-opening">Opening piece</div>
+        <!-- The homepage's WIZaRD style morph (main.js, data-wizard-morph = path
+             to the site root): the letters fall in, then loop through four styles.
+             The still is style 1, placed where the drawing puts it. -->
+        <figure class="cat__feature" id="lettering-opening">
+          <div class="cat__feature-stage">
+            <div class="wizard-morph" data-wizard-morph="../" role="img" aria-label="WIZaRD, my graffiti lettering, shifting between four styles">
+              <img src="../assets/images/wizard/Asset%202FULLWIZARDMORPH.svg" alt="" decoding="async" width="790" height="353" />
+            </div>
+          </div>
+          <figcaption class="piece-cap">
+            <span class="piece-cap__title">WIZaRD</span>
+            <span class="piece-cap__desc">One word in four of my styles, morphing from one to the next</span>
+          </figcaption>
+        </figure>
+
+        <!-- No carousel here: each lettering piece is a big piece of its own,
+             one under the other, and draws itself when it comes into view. -->
+        <div class="cat__stack">
+          <figure class="cat__feature" id="lettering-setup">
+            <a class="cat__feature-link cat__feature-link--word" href="../assets/images/design/setup-full.webp" data-zoom data-caption="Setup" data-draw="../assets/images/design/setup-lines.svg" data-draw-base="../assets/images/design/setup.webp" data-draw-play="setup">
+              <img src="../assets/images/design/setup.webp" srcset="../assets/images/design/setup.webp 1400w, ../assets/images/design/setup-full.webp 1925w" sizes="(max-width: 1100px) 85vw, 56rem" alt="Setup: a dense tangle of scribbled, spiky letters in a chrome gradient, deep blue at both ends and pale pink in the middle, with a mint glow." width="1400" height="566" loading="lazy" decoding="async" />
+            </a>
+            <figcaption class="piece-cap">
+              <span class="piece-cap__title">Setup</span>
+              <span class="piece-cap__desc">Chaotic scribbled lettering in blue chrome</span>
+            </figcaption>
+          </figure>
+
+          <figure class="cat__feature" id="lettering-west">
+            <a class="cat__feature-link cat__feature-link--wide" href="../assets/images/design/west-tag-blue-full.webp" data-full-dark="../assets/images/design/west-tag-dark-full.webp" data-zoom data-caption="West" data-draw="../assets/images/design/west-tag.svg" data-draw-play="west">
+              <img class="on-light" src="../assets/images/design/west-tag-blue.webp" srcset="../assets/images/design/west-tag-blue.webp 1400w, ../assets/images/design/west-tag-blue-full.webp 2400w" sizes="(max-width: 1200px) 92vw, 72rem" alt="West: a looping handstyle tag in navy with a cyan outline and a black shadow." width="1400" height="535" loading="lazy" decoding="async" />
+              <img class="on-dark" src="../assets/images/design/west-tag-dark.webp" srcset="../assets/images/design/west-tag-dark.webp 1400w, ../assets/images/design/west-tag-dark-full.webp 2400w" sizes="(max-width: 1200px) 92vw, 72rem" alt="West: a looping handstyle tag in white with a blue outline, and a black shadow edged in acid green." width="1400" height="535" loading="lazy" decoding="async" />
+            </a>
+            <figcaption class="piece-cap">
+              <span class="piece-cap__title">West</span>
+              <span class="piece-cap__desc">A looping handstyle tag, pulled into a 3D block</span>
+            </figcaption>
+          </figure>
+        </div>
 
         <div class="reel-wrap">
           <div class="reel-head">
@@ -228,11 +266,6 @@
               <a href="#lettering-opening" aria-current="true">Lettering</a>
               <a href="#illustrations-opening">Illustrations &amp; Posters</a>
             </nav>
-          </div>
-          <div class="placeholder-row" aria-hidden="true">
-            <div class="placeholder placeholder--side"></div>
-            <div class="placeholder placeholder--middle">Carousel</div>
-            <div class="placeholder placeholder--side"></div>
           </div>
           <div class="reel-next">
             <a class="btn btn--outline" href="#illustrations-opening">Next: Illustrations &amp; Posters <span aria-hidden="true">→</span></a>
@@ -248,7 +281,15 @@
           <h2 class="section-title" id="illustrations-title" tabindex="-1">Illustrations &amp; Posters</h2>
         </header>
 
-        <div class="placeholder placeholder--feature" id="illustrations-opening">Opening piece</div>
+        <figure class="cat__feature" id="illustrations-opening">
+          <a class="cat__feature-link" href="../assets/images/design/peace-full.webp" data-zoom data-caption="Peace Palace" data-draw="../assets/images/design/peace-draw.svg" data-draw-play="peace">
+            <img src="../assets/images/design/peace.webp" srcset="../assets/images/design/peace.webp 1400w, ../assets/images/design/peace-full.webp 2089w" sizes="(max-width: 760px) 90vw, 60vw" alt="Vector illustration of the Peace Palace in The Hague: brick facade, grey slate roof, a tall clock tower on the left and a smaller spire in the middle." width="1400" height="1172" loading="lazy" decoding="async" />
+          </a>
+          <figcaption class="piece-cap">
+            <span class="piece-cap__title">Peace Palace</span>
+            <span class="piece-cap__desc">The Peace Palace in The Hague, drawn in outlines, then built up in blocks of colour</span>
+          </figcaption>
+        </figure>
 
         <div class="reel-wrap">
           <div class="reel-head">
@@ -288,6 +329,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.0/MorphSVGPlugin.min.js"></script>
 <script src="../js/main.js"></script>
 <script src="../js/showcase.js"></script>
 </body>

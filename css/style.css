@@ -718,15 +718,21 @@ section + section { border-top: 1px solid var(--line); }
 /* WIZaRD wordmark. The box is the shared morph canvas (874 x 436, see main.js).
    The still image is state 1 placed exactly where the morph draws it, so the
    swap to the animated SVG doesn't shift anything. */
-.about-wizard { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 874 / 436; }
+.about-wizard,
+.wizard-morph { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 874 / 436; }
 /* drop-shadow (not box-shadow) follows the letter outlines. The animated SVG
    draws its own shadow per letter (main.js) so a raised letter leaves it on
    the wall; these opacities match --wizard-shadow. */
-.about-wizard img { filter: var(--wizard-shadow); }
-.about-wizard .wz-shade--0 { opacity: var(--wizard-shade-0, 0.85); }
-.about-wizard .wz-shade--1 { opacity: var(--wizard-shade-1, 0.7); }
-.about-wizard img { position: absolute; left: 4.778%; top: 9.645%; width: 90.406%; height: 81.03%; }
-.about-wizard svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.about-wizard img,
+.wizard-morph img { filter: var(--wizard-shadow); }
+.about-wizard .wz-shade--0,
+.wizard-morph .wz-shade--0 { opacity: var(--wizard-shade-0, 0.85); }
+.about-wizard .wz-shade--1,
+.wizard-morph .wz-shade--1 { opacity: var(--wizard-shade-1, 0.7); }
+.about-wizard img,
+.wizard-morph img { position: absolute; left: 4.778%; top: 9.645%; width: 90.406%; height: 81.03%; }
+.about-wizard svg,
+.wizard-morph svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
 
 /* The copy sits at the top of the row instead of centring against the wordmark. */
 .about-copy { align-self: start; }
@@ -2118,8 +2124,12 @@ html:has(.lightbox[open]) { overflow: hidden; }
 
 
 .design-gallery {
-  --feature-h: clamp(16rem, 56vh, 40rem);
-  --feature-h: clamp(16rem, 56svh, 40rem);
+  /* Every big piece (each category's opening piece, the Lettering pieces) fills
+     one screen under the header: the piece itself plus its caption below. */
+  --screen-h: calc(100vh - var(--header-h, 3rem));
+  --screen-h: calc(100svh - var(--header-h, 3rem));
+  --feature-h: clamp(14rem, calc(100vh - var(--header-h, 3rem) - 9rem), 56rem);
+  --feature-h: clamp(14rem, calc(100svh - var(--header-h, 3rem) - 9rem), 56rem);
   --slot: clamp(18rem, 56vw, 64rem);           /* width of one carousel piece */
   --reel-h: clamp(14rem, 56vh, 42rem);         /* height of the middle piece */
   --reel-h: clamp(14rem, min(56svh, 100svh - 24rem), 42rem);   /* short screens: room for the "Next" button */
@@ -2154,7 +2164,7 @@ html:has(.lightbox[open]) { overflow: hidden; }
 .cat__head .section-title:focus { outline: none; }
 
 /* Opening piece */
-.cat__feature { margin: 0; display: grid; justify-items: center; gap: 1.25rem; }
+.cat__feature { margin: 0; display: grid; justify-items: center; align-content: center; gap: 1.25rem; min-height: var(--screen-h); }
 .cat__feature-link {
   display: flex;
   align-items: center;
@@ -2180,10 +2190,63 @@ html:has(.lightbox[open]) { overflow: hidden; }
    in place for its size, the lightbox and screen readers, but is see-through
    while the drawing sits exactly on top of it. html.draw-on is set in the
    page head when motion is allowed, and removed if the drawing fails. */
-.cat__feature-link { position: relative; }
+.cat__feature-link,
+.reel__link[data-draw] { position: relative; }
 .draw-on [data-draw] > img { opacity: 0; }
+/* a carousel piece draws itself once it is the middle one; until then, as a
+   blurred side piece, it shows its still */
+.draw-on .reel__item:not(.is-active) [data-draw] > img { opacity: 1; }
 .draw-layer { position: absolute; pointer-events: none; color: var(--text-primary); }
 .draw-layer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* WIZaRD's block shadow: black, white in the dark theme (same as its stills) */
+.draw-layer .wz-shadow { color: #000; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .draw-layer .wz-shadow { color: #fff; }
+}
+:root[data-theme="dark"] .draw-layer .wz-shadow { color: #fff; }
+/* West: two of the export's colourways, navy on light and white on dark. Face
+   fill and line, then the stack behind it: its fill, and its outlines from the
+   front copy to the farthest. */
+.draw-layer { --west-fill: #353f9e; --west-line: #05c9ce; --west-body: #fff; --west-near: #05c9ce; --west-mid: #156cea; --west-far: #353f9e; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .draw-layer { --west-fill: #fff; --west-line: #156cea; --west-body: #000; --west-near: #64ff00; --west-mid: #05c9ce; --west-far: #156cea; }
+}
+:root[data-theme="dark"] .draw-layer { --west-fill: #fff; --west-line: #156cea; --west-body: #000; --west-near: #64ff00; --west-mid: #05c9ce; --west-far: #156cea; }
+/* Setup's tunnel: its colours from the front to the far end (fading into the
+   page), the line round each copy, and the pulses of light */
+.draw-layer { --setup-edge: rgba(255, 255, 255, 0.55); --setup-flash: #ff5fc4; --setup-near: #1c2f86; --setup-mid: #3f6fe8; --setup-deep: #7cc9f0; --setup-far: #dfe9f7; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .draw-layer { --setup-edge: rgba(0, 0, 0, 0.55); --setup-flash: #b9ffe9; --setup-near: #ff6fd0; --setup-mid: #7a4dff; --setup-deep: #2340b8; --setup-far: #131a33; }
+}
+:root[data-theme="dark"] .draw-layer { --setup-edge: rgba(0, 0, 0, 0.55); --setup-flash: #b9ffe9; --setup-near: #ff6fd0; --setup-mid: #7a4dff; --setup-deep: #2340b8; --setup-far: #131a33; }
+.draw-stack { position: absolute; max-width: none; }
+
+/* Lettering opens with the homepage's WIZaRD morph (main.js). It is wide, so
+   it fills the feature's width up to a size that keeps it inside the feature
+   height. Its still waits hidden while the letters are about to fall in. */
+.cat__feature-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--feature-h);
+}
+.cat__feature-stage .wizard-morph { width: min(100%, 62rem, var(--feature-h) * 874 / 436); }
+/* A single wide word (Setup) is drawn as wide as the WIZaRD word, which takes
+   up 90.4% of its box, so the two read as the same size. */
+.cat__feature-link--word img { width: calc(min(100%, 62rem, var(--feature-h) * 874 / 436) * 0.904); }
+/* A single long tag (West) takes the full width, as far as the height allows. */
+.cat__feature-link--wide img { width: min(100%, 72rem, var(--feature-h) * 1400 / 535); }
+/* Setup and West react to a sideways drag on touch; up and down still scrolls. */
+[data-draw-play="setup"],
+[data-draw-play="west"] { touch-action: pan-y pinch-zoom; }
+/* On phones the word is far wider than tall: let the stage hug it. */
+@media (max-width: 760px) {
+  .cat__feature-stage,
+  .cat__feature-link--word,
+  .cat__feature-link--wide { height: auto; padding-block: 2.5rem 1rem; }
+}
+.draw-on [data-wizard-morph] > img { opacity: 0; }
 
 /* Title + one line under a piece */
 .piece-cap { display: grid; gap: 0.25rem; text-align: center; }
@@ -2192,6 +2255,10 @@ html:has(.lightbox[open]) { overflow: hidden; }
 
 /* Carousel */
 .reel-wrap { margin-top: clamp(3rem, 7vw, 5rem); }
+
+/* Lettering: no carousel; its pieces follow the opening one under another,
+   one screen each, like the opening piece. */
+.cat__stack { display: grid; }   /* each piece is one screen tall already */
 
 /* Pinned carousel (showcase.js adds .reel-wrap--pin). The wrap is one screen
    tall plus one --step of page scroll per extra piece; the stage inside
@@ -2281,7 +2348,7 @@ html:has(.lightbox[open]) { overflow: hidden; }
 
 /* Where those links land: the opening piece, just under the header */
 .cat__feature,
-.placeholder--feature { scroll-margin-top: calc(var(--header-h, 3rem) + 1rem); }
+.placeholder--feature { scroll-margin-top: var(--header-h, 3rem); }
 .cat__feature:focus,
 .placeholder--feature:focus { outline: none; }
 
@@ -2423,8 +2490,6 @@ html:has(.lightbox[open]) { overflow: hidden; }
     --edge: 2%;
     --reel-h: clamp(12rem, 46vh, 26rem);
     --reel-h: clamp(12rem, 46svh, 26rem);
-    --feature-h: clamp(14rem, 50vh, 28rem);
-    --feature-h: clamp(14rem, 50svh, 28rem);
   }
   .design-gallery--live .reel__link { filter: none; }
   .placeholder-row { grid-template-columns: 1fr minmax(0, var(--slot)) 1fr; }

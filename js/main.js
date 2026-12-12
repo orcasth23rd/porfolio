@@ -995,18 +995,30 @@
      never the same as a shape it touches. To add a style, append
      its export to WZ_FILES; it needs the same layer ids as the others.
      The loop only runs while the section is on screen. With reduced motion, no
-     MorphSVGPlugin or a failed fetch, the still image simply stays. */
-  var aboutWizard = document.getElementById("aboutWizard");
+     MorphSVGPlugin or a failed fetch, the still image simply stays.
+     The same drawing opens the Lettering category on the graphic design page
+     (data-wizard-morph="<path to the site root>"). There it starts empty: the
+     letters fall in one by one, their shadows slide out from behind them,
+     and then the style loop starts. Its still is hidden while html.draw-on
+     is set (page head) and shown again if the drawing can't be made. */
+  var wzCanRun = hasGSAP && window.MorphSVGPlugin && window.fetch && !prefersReducedMotion;
+  var wzShowStill = function (box) {
+    var still = box.querySelector("img");
+    if (still) still.style.opacity = "1";
+  };
+  var wzCount = 0;
 
-  if (aboutWizard && hasGSAP && window.MorphSVGPlugin && window.fetch && !prefersReducedMotion) {
+  var wizardMorph = function (wzBox, base, intro) {
     gsap.registerPlugin(MorphSVGPlugin);
+    var idp = "wz" + (wzCount++) + "_";   // unique ids per drawing
+    var failsafe = intro ? setTimeout(function () { wzShowStill(wzBox); }, 4000) : 0;
 
     var WZ_FILES = [
       "assets/images/wizard/Asset 2FULLWIZARDMORPH.svg",
       "assets/images/wizard/test2Asset 8WIZARD test2.svg",
       "assets/images/wizard/test2Asset 10WIZARD test2.svg",
       "assets/images/wizard/test2Asset 11WIZARD test2.svg"
-    ];
+    ].map(function (f) { return base + f; });
     // Paint order of the Illustrator files. "after" pieces sit above the letter's inner lines.
     var WZ_LETTERS = [
       { fills: ["#compound_with_outline"], lines: "#InnerLines_W" },
@@ -1085,7 +1097,7 @@
       var defs = document.createElementNS(SVG_NS, "defs");
       var shadeLayers = WZ_SHADOWS.map(function (s, i) {
         var f = document.createElementNS(SVG_NS, "filter");
-        f.setAttribute("id", "wzShade" + i);
+        f.setAttribute("id", idp + "shade" + i);
         f.setAttribute("x", "-30%"); f.setAttribute("y", "-40%");
         f.setAttribute("width", "160%"); f.setAttribute("height", "200%");
         var blur = document.createElementNS(SVG_NS, "feGaussianBlur");
@@ -1093,7 +1105,7 @@
         f.appendChild(blur);
         defs.appendChild(f);
         var g = document.createElementNS(SVG_NS, "g");
-        g.setAttribute("filter", "url(#wzShade" + i + ")");
+        g.setAttribute("filter", "url(#" + idp + "shade" + i + ")");
         g.setAttribute("class", "wz-shade wz-shade--" + i);
         return { blur: blur, g: g, uses: [] };
       });
@@ -1107,7 +1119,7 @@
 
       WZ_LETTERS.forEach(function (L, letterIndex) {
         var g = document.createElementNS(SVG_NS, "g");
-        g.setAttribute("id", "wzLetter" + letterIndex);
+        g.setAttribute("id", idp + "letter" + letterIndex);
 
         var addFill = function (sel) {
           var srcs = svgs.map(function (svg) { return wzPick(svg, sel); });
@@ -1145,16 +1157,20 @@
 
         shadeLayers.forEach(function (s) {
           var use = document.createElementNS(SVG_NS, "use");
-          use.setAttribute("href", "#wzLetter" + letterIndex);
+          use.setAttribute("href", "#" + idp + "letter" + letterIndex);
           s.g.appendChild(use);
           s.uses.push(use);
         });
       });
 
       // Swap the still image for the live drawing now, so it can be measured.
-      var still = aboutWizard.querySelector("img");
+      // With the intro, the letters start hidden (their shadows are <use>
+      // copies, so they stay hidden too).
+      if (intro) groups.forEach(function (g) { g.style.opacity = "0"; });
+      clearTimeout(failsafe);
+      var still = wzBox.querySelector("img");
       if (still) still.remove();
-      aboutWizard.appendChild(out);
+      wzBox.appendChild(out);
 
       // Each letter's box in each style (canvas units), from its filled shapes.
       var letterBox = svgs.map(function (svg, style) {
@@ -1266,7 +1282,8 @@
       // centre of the letter (squash and lean sit on the floor); cx/cy is its
       // middle, which the card flip turns around.
       var st = groups.map(function () {
-        return { x: 0, y: 0, sx: 1, sy: 1, rot: 0, fx: 1, sc: 1, ox: 0, oy: 0, cx: 0, cy: 0 };
+        // sh: how far the shadow is out from behind the letter (0 = hidden behind it)
+        return { x: 0, y: 0, sx: 1, sy: 1, rot: 0, fx: 1, sc: 1, ox: 0, oy: 0, cx: 0, cy: 0, sh: intro ? 0 : 1 };
       });
       var pivotOf = function (style, li) {
         var b = letterBox[style][li];
@@ -1294,7 +1311,8 @@
             "translate(" + s.ox + " " + s.oy + ") scale(" + s.sx + " " + s.sy + ") translate(" + (-s.ox) + " " + (-s.oy) + ")");
           var lag = Math.max(0, -s.y) * WZ_LAG;   // only while lifted
           shadeLayers.forEach(function (layer, i) {
-            layer.uses[li].setAttribute("transform", "translate(0 " + (shadeDy[i] + lag * (1 - i * 0.1)) + ")");
+            layer.uses[li].setAttribute("transform", "translate(0 " + (shadeDy[i] + lag * (1 - i * 0.1)) * s.sh + ")");
+            if (intro) layer.uses[li].setAttribute("opacity", Math.min(1, s.sh * 3));
           });
         });
       };
@@ -1382,16 +1400,57 @@
         cursor = done + WZ_HOLD;
       });
 
+      // The drop-in (graphic design page): each letter falls from above,
+      // fading in, lands with a small squash on its bottom edge, and once all
+      // are down the shadows slide out from behind them, letter by letter.
+      var introDone = !intro, onScreen = false;
+      var playIntro = function () {
+        var fall = 0.6, gap = 0.15;
+        var tl = gsap.timeline({
+          delay: 0.15,
+          onUpdate: render,
+          onComplete: function () { introDone = true; if (onScreen) loop.play(); }
+        });
+        st.forEach(function (s, li) {
+          var at = li * gap;
+          tl.fromTo(s, { y: -letterBox[0][li].bottom * 0.75 }, { y: 0, duration: fall, ease: "power3.in", immediateRender: true }, at);
+          tl.to(groups[li], { opacity: 1, duration: fall, ease: "power3.in" }, at);
+          tl.to(s, { sx: 1.05, sy: 0.9, duration: 0.09, ease: "power1.out" }, at + fall);
+          tl.to(s, { sx: 1, sy: 1, duration: 0.5, ease: "back.out(3)" }, at + fall + 0.09);
+        });
+        var shadowAt = (WZ_N - 1) * gap + fall + 0.45;
+        st.forEach(function (s, li) {
+          tl.to(s, { sh: 1, duration: 0.7, ease: "power3.out" }, shadowAt + li * 0.06);
+        });
+      };
+
       ScrollTrigger.create({
-        trigger: aboutWizard,
+        trigger: wzBox,
         start: "top bottom",
         end: "bottom top",
-        onToggle: function (self) { if (self.isActive) loop.play(); else loop.pause(); }
+        onToggle: function (self) {
+          onScreen = self.isActive;
+          if (onScreen && introDone) loop.play(); else loop.pause();
+        }
       });
+      if (intro) {
+        // Starts once the drawing is well into view (from either side).
+        var started = false;
+        var go = function (self) { if (started) return; started = true; self.kill(); playIntro(); };
+        ScrollTrigger.create({ trigger: wzBox, start: "center 65%", end: "center 35%", onEnter: go, onEnterBack: go });
+      }
     }).catch(function () {
-      // Keep the still image.
+      clearTimeout(failsafe);
+      wzShowStill(wzBox);   // keep the still image
     });
-  }
+  };
+
+  var aboutWizard = document.getElementById("aboutWizard");
+  if (aboutWizard && wzCanRun) wizardMorph(aboutWizard, "", false);
+  document.querySelectorAll("[data-wizard-morph]").forEach(function (box) {
+    if (wzCanRun) wizardMorph(box, box.getAttribute("data-wizard-morph") || "", true);
+    else wzShowStill(box);
+  });
 
   /* ------------------------- Contact: coat of arms flip ----------------------- */
   /* Two versions of the crest: colour and greyscale. They are flat images (the
